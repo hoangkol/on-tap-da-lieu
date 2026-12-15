@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6f4" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Da liễu">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Ôn tập Trắc nghiệm Da liễu</title>
+  <meta name="description" content="Ứng dụng PWA ôn tập môn Da liễu: 12 bài giảng trọng tâm, 335 câu hỏi trắc nghiệm có giải thích chi tiết, thi thử đếm ngược, bảng chẩn đoán phân biệt và máy tính PASI / Hanifin & Rajka.">
+  <link rel="manifest" href="./manifest.webmanifest?v=20261215a">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=20261215a">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=20261215a">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('da_lieu_theme');
+        var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0e1116' : '#f7f6f4');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261215a">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+            <path d="M11 8v6M8 11h6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Da liễu · Ôn tập Lâm sàng</div>
+          <div class="brand-sub" id="brandSub">12 bài trọng tâm · Đang tải...</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button class="nav-btn is-active" data-tab="practice" type="button">Ôn theo bài</button>
+        <button class="nav-btn" data-tab="exam" type="button">Thi thử</button>
+        <button class="nav-btn" data-tab="cram" type="button">
+          <span class="nav-label-full">Tóm tắt &amp; Công cụ LS</span>
+          <span class="nav-label-short">Tóm tắt</span>
+        </button>
+        <button class="nav-btn" data-tab="saved" type="button">
+          <span class="nav-label-full">Câu sai &amp; Lưu</span>
+          <span class="nav-label-short">Đã lưu</span>
+          <span class="nav-count" id="savedNavCount">0</span>
+        </button>
+      </nav>
+
+      <div class="header-tools">
+        <span class="overall-stat" id="overallProgressText">Đã làm 0/0</span>
+        <button class="btn-subtle btn-sm install-app-btn" id="installAppBtn" type="button" title="Cài đặt thành ứng dụng độc lập">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>
+          </svg>
+          <span class="install-label">Cài App</span>
+        </button>
+        <button class="btn-subtle btn-sm theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Chuyển giao diện sáng hoặc tối" title="Chuyển chế độ Sáng / Tối">
+          <span class="theme-icon" id="themeIcon" aria-hidden="true"></span>
+          <span class="theme-label" id="themeLabel">Tối</span>
+        </button>
+        <button class="btn-subtle btn-sm" id="backupBtn" type="button" title="Sao lưu hoặc xóa tiến độ học tập">Tiến độ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- TAB 1: ÔN THEO BÀI -->
+    <section id="tab-practice" class="tab-panel is-active">
+      <div class="study-layout">
+        <aside class="lesson-sidebar" aria-label="Danh sách 12 bài Da liễu">
+          <div class="sidebar-head">
+            <span>Mục lục 12 bài</span>
+            <button class="link-btn" id="selectAllLessonsBtn" type="button">Tất cả</button>
+          </div>
+          <div class="mobile-lesson-select-wrap">
+            <label class="sr-only" for="mobileLessonSelect">Chọn bài học</label>
+            <select id="mobileLessonSelect" class="select-input"></select>
+          </div>
+          <ul class="lesson-list" id="lessonList"></ul>
+        </aside>
+
+        <div class="study-main">
+          <div class="lesson-banner" id="lessonBanner"></div>
+
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+              </svg>
+              <label class="sr-only" for="searchInput">Tìm kiếm câu hỏi theo từ khóa</label>
+              <input type="search" id="searchInput" class="text-input search-input" placeholder="Tìm nhanh câu hỏi, dấu hiệu, thuốc (vd: Brocq, Koebner, Permethrin, Mitsuda...)">
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-controls">
+              <select id="filterType" class="select-input select-sm" aria-label="Lọc theo dạng câu hỏi">
+                <option value="all">Mọi dạng câu</option>
+                <option value="recall">Lý thuyết trọng tâm</option>
+                <option value="clinical">Lâm sàng &amp; Dấu hiệu</option>
+                <option value="diagnosis">Chẩn đoán &amp; Phân biệt</option>
+                <option value="lab">Cận lâm sàng &amp; GPB</option>
+                <option value="treatment">Điều trị &amp; Phác đồ</option>
+              </select>
+
+              <select id="filterStatus" class="select-input select-sm" aria-label="Lọc theo trạng thái làm bài">
+                <option value="all">Mọi trạng thái</option>
+                <option value="unanswered">Chưa làm</option>
+                <option value="wrong">Đang làm sai</option>
+                <option value="correct">Đã làm đúng</option>
+              </select>
+
+              <div class="segmented" role="group" aria-label="Kiểu hiển thị">
+                <button class="seg-btn is-active" data-view-mode="single" type="button">Từng câu</button>
+                <button class="seg-btn" data-view-mode="list" type="button">Danh sách</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="list-toolbar is-hidden" id="listToolbar">
+            <label class="checkbox-label">
+              <input type="checkbox" id="revealAllListToggle">
+              <span>Hiện sẵn đáp án và giải thích (đọc ôn nhanh)</span>
+            </label>
+            <button class="link-btn" id="resetScopeBtn" type="button">Làm lại bộ lọc này</button>
+          </div>
+
+          <div id="practiceContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: THI THỬ -->
+    <section id="tab-exam" class="tab-panel">
+      <div id="examContainer"></div>
+    </section>
+
+    <!-- TAB 3: TÓM TẮT & CÔNG CỤ LÂM SÀNG -->
+    <section id="tab-cram" class="tab-panel">
+      <div id="cramContainer"></div>
+    </section>
+
+    <!-- TAB 4: CÂU SAI & ĐÃ LƯU -->
+    <section id="tab-saved" class="tab-panel">
+      <div id="savedContainer"></div>
+    </section>
+  </main>
+
+  <!-- MODAL QUẢN LÝ TIẾN ĐỘ -->
+  <div class="modal-backdrop is-hidden" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="backupModalTitle">Quản lý tiến độ ôn tập</h2>
+        <button class="btn-icon" id="closeBackupModal" type="button" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">Mọi kết quả làm bài, câu sai, đánh dấu và bài thi đang làm dở được lưu cục bộ trên trình duyệt này.</p>
+        <div class="modal-stats" id="modalStatsSummary"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="exportProgressBtn" type="button">Tải file sao lưu (.json)</button>
+          <label class="btn-secondary file-btn">
+            <span>Khôi phục từ file (.json)</span>
+            <input type="file" id="importProgressInput" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <div class="transfer-box">
+          <label class="field-label" for="transferCodeInput">Chuyển nhanh tiến độ giữa điện thoại / iPad / máy tính</label>
+          <div class="transfer-row">
+            <input type="text" id="transferCodeInput" class="text-input transfer-input" placeholder="Dán mã tiến độ từ thiết bị khác vào đây...">
+            <button class="btn-subtle btn-sm" id="copyTransferCodeBtn" type="button">Sao chép mã máy này</button>
+            <button class="btn-secondary btn-sm" id="applyTransferCodeBtn" type="button">Áp dụng mã</button>
+          </div>
+        </div>
+        <hr class="divider">
+        <div class="danger-zone">
+          <div>
+            <strong>Xóa toàn bộ dữ liệu trên trình duyệt này</strong>
+            <p class="muted-text">Đưa tiến độ trên thiết bị hiện tại về ban đầu.</p>
+          </div>
+          <button class="btn-danger" id="clearAllProgressBtn" type="button">Xóa tiến độ</button>
+        </div>
+        <p class="status-msg is-hidden" id="backupStatusMsg"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HƯỚNG DẪN CÀI ĐẶT APP -->
+  <div class="modal-backdrop is-hidden" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="installModalTitle">Cài đặt ứng dụng độc lập (PWA)</h2>
+        <button class="btn-icon" id="closeInstallModal" type="button" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">Trang web hỗ trợ chạy như một ứng dụng độc lập và sử dụng được ngay cả khi ngoại tuyến.</p>
+        <div class="install-guide-box">
+          <div class="install-guide-item">
+            <strong>Trên Chrome / Edge (Máy tính &amp; Android)</strong>
+            <ol>
+              <li>Bấm biểu tượng <strong>Cài đặt ứng dụng</strong> trên thanh địa chỉ hoặc mở menu trình duyệt.</li>
+              <li>Chọn <strong>Cài đặt trang web dưới dạng ứng dụng</strong> (hoặc <em>Tạo lối tắt</em> → <strong>Mở dưới dạng cửa sổ</strong>).</li>
+            </ol>
+          </div>
+          <div class="install-guide-item">
+            <strong>Trên iPad / iPhone (Safari)</strong>
+            <ol>
+              <li>Bấm nút <strong>Chia sẻ</strong> trên thanh công cụ Safari.</li>
+              <li>Chọn <strong>Thêm vào Màn hình chính (Add to Home Screen)</strong> rồi bấm <strong>Thêm</strong>.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-end;margin-bottom:0">
+          <button class="btn-primary" id="okInstallModal" type="button">Đã hiểu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM HÌNH ẢNH PHÓNG TO -->
+  <div class="modal-backdrop is-hidden" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageModalCaption">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head">
+        <h2 id="imageModalCaption">Hình ảnh giáo trình</h2>
+        <button class="btn-icon" id="closeImageModal" type="button" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body image-modal-body">
+        <img id="imageModalImg" src="" alt="">
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-meta">
+        <span>Biên soạn từ giáo trình <em>DA LIỄU (12 bài giảng trọng tâm)</em></span>
+        <span id="footerSummary">335 câu trắc nghiệm · Bảng chẩn đoán phân biệt &amp; Công cụ PASI / Hanifin &amp; Rajka</span>
+      </div>
+      <div class="footer-copy">
+        PWA Ôn tập Da liễu · Hoạt động ngoại tuyến
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js?v=20261215a"></script>
+</body>
+</html>
